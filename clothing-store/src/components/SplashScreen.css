@@ -1,0 +1,148 @@
+.splash-screen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  background: linear-gradient(135deg, #2563eb 0%, #60a5fa 50%, #3b82f6 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  transition: all 0.8s ease;
+}
+
+.splash-screen.transition {
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+}
+
+.splash-screen.exit {
+  opacity: 0;
+  transform: scale(1.1);
+  pointer-events: none;
+}
+
+.splash-content {
+  text-align: center;
+  color: white;
+}
+
+.splash-main {
+  font-family: 'Playfair Display', serif;
+  font-size: 4rem;
+  font-weight: 700;
+  letter-spacing: 3px;
+  margin-bottom: 10px;
+  animation: fadeInUp 1s ease forwards;
+  opacity: 0;
+}
+
+.splash-subtitle {
+  font-size: 1.8rem;
+  font-weight: 300;
+  letter-spacing: 8px;
+  animation: fadeInUp 1s ease 0.3s forwards;
+  opacity: 0;
+}
+
+.splash-drops {
+  margin-top: 30px;
+  animation: fadeInUp 1s ease 0.6s forwards;
+  opacity: 0;
+}
+
+.splash-drops .drop {
+  display: inline-block;
+  font-size: 1.5rem;
+  margin: 0 10px;
+  animation: drop 1.5s ease-in-out infinite;
+}
+
+.splash-drops .drop:nth-child(2) {
+  animation-delay: 0.3s;
+}
+
+.splash-drops .drop:nth-child(3) {
+  animation-delay: 0.6s;
+}
+
+.splash-screen.transition .splash-main {
+  animation: morphToKannada 1s ease forwards;
+}
+
+.splash-screen.transition .splash-subtitle {
+  animation: morphFromEnglish 1s ease forwards;
+}
+
+.splash-screen.transition .splash-drops {
+  animation: fadeOut 0.5s ease forwards;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes morphToKannada {
+  0% {
+    transform: scale(1);
+    filter: blur(0);
+  }
+  50% {
+    transform: scale(1.1);
+    filter: blur(2px);
+  }
+  100% {
+    transform: scale(0.8);
+    filter: blur(0);
+    color: #60a5fa;
+  }
+}
+
+@keyframes morphFromEnglish {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+@keyframes drop {
+  0%, 100% {
+    transform: translateY(0);
+    opacity: 0.5;
+  }
+  50% {
+    transform: translateY(15px);
+    opacity: 1;
+  }
+}
+
+@keyframes fadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .splash-main {
+    font-size: 2.5rem;
+  }
+  
+  .splash-subtitle {
+    font-size: 1.2rem;
+    letter-spacing: 4px;
+  }
+}
