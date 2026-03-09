@@ -1,20 +1,33 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useProducts } from '../context/StoreContext';
 import { useOrders } from '../context/OrderContext';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Edit2, Trash2, X, Image, Package, DollarSign, ShoppingCart, TrendingUp } from 'lucide-react';
+import { Plus, Edit2, Trash2, X, Image, Package, DollarSign, ShoppingCart, TrendingUp, Upload } from 'lucide-react';
 import { formatPrice } from '../utils/currency';
 import { categories } from '../data/products';
 
 export default function Admin() {
-  const { products, addProduct, updateProduct, deleteProduct } = useProducts();
+  const {
+    products,
+    addProduct,
+    updateProduct,
+    deleteProduct,
+    newArrivalShowcase,
+    addShowcaseItem,
+    updateShowcaseItem,
+    deleteShowcaseItem,
+    resetShowcaseFromProducts
+  } = useProducts();
   const { getOrderStats } = useOrders();
   const { isAdmin } = useAuth();
+  const { palette, updatePalette, resetPalette } = useTheme();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('products');
   const [showModal, setShowModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
+  const [editingShowcaseId, setEditingShowcaseId] = useState(null);
   const [formData, setFormData] = useState({
     name: '',
     price: '',
@@ -24,6 +37,33 @@ export default function Admin() {
     colors: '',
     description: ''
   });
+  const [showcaseForm, setShowcaseForm] = useState({
+    img: '',
+    url: '',
+    height: 360
+  });
+  const productFileInputRef = useRef(null);
+  const showcaseFileInputRef = useRef(null);
+
+  const fileToDataUrl = (file) =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+
+  const handleProductFile = async (file) => {
+    if (!file || !file.type.startsWith('image/')) return;
+    const dataUrl = await fileToDataUrl(file);
+    setFormData((prev) => ({ ...prev, image: dataUrl }));
+  };
+
+  const handleShowcaseFile = async (file) => {
+    if (!file || !file.type.startsWith('image/')) return;
+    const dataUrl = await fileToDataUrl(file);
+    setShowcaseForm((prev) => ({ ...prev, img: dataUrl }));
+  };
 
   if (!isAdmin) {
     navigate('/login');
@@ -87,6 +127,36 @@ export default function Admin() {
     }
   };
 
+  const handleShowcaseSubmit = (e) => {
+    e.preventDefault();
+    if (!showcaseForm.img.trim()) {
+      return;
+    }
+    const payload = {
+      img: showcaseForm.img,
+      url: showcaseForm.url || '/products',
+      height: Number(showcaseForm.height) || 360
+    };
+
+    if (editingShowcaseId) {
+      updateShowcaseItem(editingShowcaseId, payload);
+    } else {
+      addShowcaseItem(payload);
+    }
+
+    setShowcaseForm({ img: '', url: '', height: 360 });
+    setEditingShowcaseId(null);
+  };
+
+  const editShowcase = (item) => {
+    setEditingShowcaseId(item.id);
+    setShowcaseForm({
+      img: item.img,
+      url: item.url,
+      height: item.height || 360
+    });
+  };
+
   const categoryStats = categories.filter(c => c !== 'All').map(cat => ({
     name: cat,
     count: products.filter(p => p.category === cat).length
@@ -116,6 +186,12 @@ export default function Admin() {
           onClick={() => setActiveTab('orders')}
         >
           Orders
+        </button>
+        <button
+          className={`tab-btn ${activeTab === 'theme' ? 'active' : ''}`}
+          onClick={() => setActiveTab('theme')}
+        >
+          Theme
         </button>
       </div>
 
@@ -240,6 +316,110 @@ export default function Admin() {
               </tbody>
             </table>
           </div>
+
+          <div className="admin-card showcase-manager">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+              <h3>New Arrivals Showcase</h3>
+              <button className="address-btn secondary" onClick={resetShowcaseFromProducts}>Auto Fill from Products</button>
+            </div>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: '16px' }}>
+              Add custom image cards that appear on user home page in New Arrivals.
+            </p>
+
+            <form className="showcase-form" onSubmit={handleShowcaseSubmit}>
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Image URL / Upload</label>
+                  <input
+                    type="text"
+                    value={showcaseForm.img}
+                    onChange={(e) => setShowcaseForm((prev) => ({ ...prev, img: e.target.value }))}
+                    placeholder="https://... or upload below"
+                  />
+                  <div
+                    className="upload-dropzone"
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      const file = e.dataTransfer.files?.[0];
+                      handleShowcaseFile(file);
+                    }}
+                    onClick={() => showcaseFileInputRef.current?.click()}
+                  >
+                    <Upload size={18} />
+                    <span>Tap to upload or drag and drop image</span>
+                    <small>Works on mobile and desktop</small>
+                    <input
+                      ref={showcaseFileInputRef}
+                      type="file"
+                      accept="image/*"
+                      style={{ display: 'none' }}
+                      onChange={(e) => handleShowcaseFile(e.target.files?.[0])}
+                    />
+                  </div>
+                  {showcaseForm.img && (
+                    <img className="upload-preview" src={showcaseForm.img} alt="Showcase preview" />
+                  )}
+                </div>
+                <div className="form-group">
+                  <label>Link URL</label>
+                  <input
+                    type="text"
+                    value={showcaseForm.url}
+                    onChange={(e) => setShowcaseForm((prev) => ({ ...prev, url: e.target.value }))}
+                    placeholder="/products/1 or https://..."
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Image Height</label>
+                  <input
+                    type="number"
+                    min="220"
+                    max="700"
+                    value={showcaseForm.height}
+                    onChange={(e) => setShowcaseForm((prev) => ({ ...prev, height: e.target.value }))}
+                  />
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: '10px' }}>
+                <button type="submit" className="add-product-btn">
+                  {editingShowcaseId ? 'Update Showcase Card' : 'Add Showcase Card'}
+                </button>
+                {editingShowcaseId && (
+                  <button
+                    type="button"
+                    className="address-btn secondary"
+                    onClick={() => {
+                      setEditingShowcaseId(null);
+                      setShowcaseForm({ img: '', url: '', height: 360 });
+                    }}
+                  >
+                    Cancel Edit
+                  </button>
+                )}
+              </div>
+            </form>
+
+            <div className="showcase-grid">
+              {newArrivalShowcase.map((item) => (
+                <div className="showcase-item" key={item.id}>
+                  <img src={item.img} alt="Showcase" />
+                  <div className="showcase-meta">
+                    <p>{item.url}</p>
+                    <small>Height: {item.height}</small>
+                  </div>
+                  <div className="action-buttons">
+                    <button className="edit-btn" onClick={() => editShowcase(item)}>
+                      <Edit2 size={16} />
+                    </button>
+                    <button className="delete-btn" onClick={() => deleteShowcaseItem(item.id)}>
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </>
       )}
 
@@ -273,6 +453,52 @@ export default function Admin() {
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {activeTab === 'theme' && (
+        <div className="admin-card">
+          <h3>Customize Color Palette</h3>
+          <p style={{ color: 'var(--text-secondary)', marginBottom: '20px' }}>
+            These colors apply instantly across the storefront.
+          </p>
+          <div className="palette-grid">
+            <label className="palette-input">
+              <span>Primary</span>
+              <input
+                type="color"
+                value={palette.primary}
+                onChange={(e) => updatePalette({ primary: e.target.value })}
+              />
+            </label>
+            <label className="palette-input">
+              <span>Primary Dark</span>
+              <input
+                type="color"
+                value={palette.primaryDark}
+                onChange={(e) => updatePalette({ primaryDark: e.target.value })}
+              />
+            </label>
+            <label className="palette-input">
+              <span>Accent</span>
+              <input
+                type="color"
+                value={palette.accent}
+                onChange={(e) => updatePalette({ accent: e.target.value })}
+              />
+            </label>
+            <label className="palette-input">
+              <span>Primary Light</span>
+              <input
+                type="color"
+                value={palette.primaryLight}
+                onChange={(e) => updatePalette({ primaryLight: e.target.value })}
+              />
+            </label>
+          </div>
+          <div style={{ display: 'flex', gap: '12px', marginTop: '18px' }}>
+            <button className="shop-btn" onClick={() => resetPalette()}>Reset Default</button>
+          </div>
         </div>
       )}
 
@@ -321,16 +547,38 @@ export default function Admin() {
               </div>
 
               <div className="form-group">
-                <label>Image URL</label>
+                <label>Image URL / Upload</label>
                 <div className="image-input">
                   <Image size={18} />
                   <input 
-                    type="url" 
+                    type="text" 
                     value={formData.image}
                     onChange={(e) => setFormData({...formData, image: e.target.value})}
-                    placeholder="Enter image URL"
+                    placeholder="Enter image URL or upload below"
                   />
                 </div>
+                <div
+                  className="upload-dropzone"
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const file = e.dataTransfer.files?.[0];
+                    handleProductFile(file);
+                  }}
+                  onClick={() => productFileInputRef.current?.click()}
+                >
+                  <Upload size={18} />
+                  <span>Tap to upload or drag and drop image</span>
+                  <small>JPG, PNG, WEBP</small>
+                  <input
+                    ref={productFileInputRef}
+                    type="file"
+                    accept="image/*"
+                    style={{ display: 'none' }}
+                    onChange={(e) => handleProductFile(e.target.files?.[0])}
+                  />
+                </div>
+                {formData.image && <img className="upload-preview" src={formData.image} alt="Product preview" />}
               </div>
 
               <div className="form-row">

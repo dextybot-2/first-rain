@@ -98,10 +98,25 @@ export function ProductsProvider({ children }) {
     const saved = localStorage.getItem('adminProducts');
     return saved ? JSON.parse(saved) : initialProducts;
   });
+  const [newArrivalShowcase, setNewArrivalShowcase] = useState(() => {
+    const saved = localStorage.getItem('newArrivalShowcase');
+    if (saved) return JSON.parse(saved);
+
+    return initialProducts.slice(0, 8).map((p, index) => ({
+      id: Date.now() + index,
+      img: p.image,
+      url: `/products/${p.id}`,
+      height: [380, 320, 420, 340, 360, 400, 330, 390][index % 8]
+    }));
+  });
 
   useEffect(() => {
     localStorage.setItem('adminProducts', JSON.stringify(products));
   }, [products]);
+
+  useEffect(() => {
+    localStorage.setItem('newArrivalShowcase', JSON.stringify(newArrivalShowcase));
+  }, [newArrivalShowcase]);
 
   const addProduct = (product) => {
     const newProduct = { ...product, id: Date.now() };
@@ -117,8 +132,44 @@ export function ProductsProvider({ children }) {
     setProducts(prev => prev.filter(p => p.id !== id));
   };
 
+  const addShowcaseItem = (item) => {
+    const newItem = { ...item, id: Date.now() };
+    setNewArrivalShowcase((prev) => [newItem, ...prev]);
+  };
+
+  const updateShowcaseItem = (id, updates) => {
+    setNewArrivalShowcase((prev) => prev.map((item) => (item.id === id ? { ...item, ...updates } : item)));
+  };
+
+  const deleteShowcaseItem = (id) => {
+    setNewArrivalShowcase((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  const resetShowcaseFromProducts = () => {
+    setNewArrivalShowcase(
+      products.slice(0, 8).map((p, index) => ({
+        id: Date.now() + index,
+        img: p.image,
+        url: `/products/${p.id}`,
+        height: [380, 320, 420, 340, 360, 400, 330, 390][index % 8]
+      }))
+    );
+  };
+
   return (
-    <ProductsContext.Provider value={{ products, addProduct, updateProduct, deleteProduct }}>
+    <ProductsContext.Provider
+      value={{
+        products,
+        addProduct,
+        updateProduct,
+        deleteProduct,
+        newArrivalShowcase,
+        addShowcaseItem,
+        updateShowcaseItem,
+        deleteShowcaseItem,
+        resetShowcaseFromProducts
+      }}
+    >
       {children}
     </ProductsContext.Provider>
   );

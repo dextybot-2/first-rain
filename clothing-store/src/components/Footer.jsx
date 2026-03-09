@@ -33,9 +33,9 @@ export default function Footer() {
 
         <div className="footer-contact">
           <h3>Contact Us</h3>
-          <p><MapPin size={16} /> 123 Fashion Street, Mumbai</p>
-          <p><Phone size={16} /> +91 98765 43210</p>
-          <p><Mail size={16} /> hello@firstrain.in</p>
+          <p><MapPin size={16} /> Bangalore</p>
+          <p><Phone size={16} /> +91 8453674152 / +91 9886801329</p>
+          <p><Mail size={16} /> pcnikitha944@gmail.com</p>
         </div>
       </div>
 

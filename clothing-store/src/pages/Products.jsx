@@ -4,6 +4,7 @@ import { useProducts } from '../context/StoreContext';
 import ProductCard from '../components/ProductCard';
 import { SlidersHorizontal } from 'lucide-react';
 import { formatPrice } from '../utils/currency';
+import { useSearchParams } from 'react-router-dom';
 
 function ScrollReveal({ children, delay = 0 }) {
   const [isVisible, setIsVisible] = useState(false);
@@ -40,10 +41,18 @@ function ScrollReveal({ children, delay = 0 }) {
 
 export default function Products() {
   const { products } = useProducts();
+  const [searchParams] = useSearchParams();
   const [category, setCategory] = useState('All');
   const [priceRange, setPriceRange] = useState([0, 50000]);
   const [sortBy, setSortBy] = useState('default');
   const [showFilters, setShowFilters] = useState(false);
+
+  useEffect(() => {
+    const categoryFromUrl = searchParams.get('category');
+    if (categoryFromUrl && categories.includes(categoryFromUrl)) {
+      setCategory(categoryFromUrl);
+    }
+  }, [searchParams]);
 
   const filteredProducts = useMemo(() => {
     let result = [...products];

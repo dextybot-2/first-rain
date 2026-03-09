@@ -2,8 +2,10 @@ import { createContext, useContext, useState, useEffect } from 'react';
 
 const AuthContext = createContext();
 
-const ADMIN_EMAIL = 'akash.dhiren@cmr.edu.in';
-const ADMIN_PASSWORD = 'dex3005t';
+const ADMIN_CREDENTIALS = [
+  { email: 'akash.dhiren@cmr.edu.in', password: 'dex3005t' },
+  { email: 'pcnikhitha944@gmail.com', password: 'pcnikhitha944' }
+];
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
@@ -16,7 +18,11 @@ export function AuthProvider({ children }) {
   }, [user]);
 
   const login = (email, password) => {
-    if (email === ADMIN_EMAIL && password === ADMIN_PASSWORD) {
+    const isValidAdmin = ADMIN_CREDENTIALS.some(
+      (cred) => cred.email === email && cred.password === password
+    );
+
+    if (isValidAdmin) {
       setUser({ email, isAdmin: true, name: 'Admin' });
       return { success: true };
     }
